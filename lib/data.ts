@@ -119,6 +119,8 @@ export type Dev = {
   id: string; name: string; handle?: string; country: string; sync: string; u: Record<string, number>; verified?: Verifier[]; livePct?: number;
   /** Same keys as `u`: output-equivalent tokens (lib/usage-value.ts WATER_WEIGHTS), the base of the water estimate. */
   w?: Record<string, number>;
+  /** "provider|family|raw model id" → tokens, for the row's top model. */
+  m?: Record<string, number>;
 };
 
 export type Row = {
@@ -128,6 +130,8 @@ export type Row = {
   livePct: number;
   /** Output-equivalent tokens for the same filters; the UI turns it into litres. */
   oe: number;
+  /** Raw id of the model with the most tokens under the same filters ('' when unknown). */
+  model: string;
 };
 
 export function board(f: Filters, devs: Dev[], meId?: string): Row[] {
@@ -142,7 +146,13 @@ export function board(f: Filters, devs: Dev[], meId?: string): Row[] {
         if (f.model && fam !== f.model) continue;
         if (v > 0) { t += v; oe += d.w?.[key] ?? 0; used.add(p); }
       }
-      return { d, t, oe, used };
+      let model = '', best = 0;
+      for (const [key, v] of Object.entries(d.m ?? {})) {
+        const [p, fam, id] = key.split('|');
+        if ((f.provider && p !== f.provider) || (f.model && fam !== f.model)) continue;
+        if (v > best) { best = v; model = id; }
+      }
+      return { d, t, oe, used, model };
     })
     // Water: lowest estimated water per token first, among entrants with enough usage and a water figure.
     .filter((x) => x.t > 0 && (f.metric !== 'water' || (x.t >= WATER_MIN[f.period] && x.oe > 0)))
@@ -151,7 +161,7 @@ export function board(f: Filters, devs: Dev[], meId?: string): Row[] {
       rank: i + 1, name: x.d.name, handle: x.d.handle, isMe: x.d.id === meId, isSample: x.d.id.startsWith('sample:'),
       countryName: COUNTRY[x.d.country] ?? x.d.country, tokens: Math.round(x.t),
       source: PROVIDERS.filter((p) => x.used.has(p)).map((p) => PROVIDER_NAME[p]).join(' + '),
-      sync: x.d.sync, verified: x.d.verified ?? [], livePct: x.d.livePct ?? 0, oe: Math.round(x.oe),
+      sync: x.d.sync, verified: x.d.verified ?? [], livePct: x.d.livePct ?? 0, oe: Math.round(x.oe), model: x.model,
     }));
 }
 
@@ -171,6 +181,11 @@ const SAMPLE: [string, string, string, Record<string, number>][] = [
   ['Karim Haddad', 'AE', '5 h ago', { 'codex|gpt': 4.4e6, 'claude|claude-opus': 2.1e6 }],
 ];
 const FACTOR: Record<Period, number> = { month: 1, week: 0.26, day: 0.04, all: 5.4 };
+/** A plausible model id per sample family, so sample rows show a top model too. */
+const SAMPLE_MODEL: Record<string, string> = {
+  'claude-opus': 'claude-opus-5-5', 'claude-sonnet': 'claude-sonnet-5-5', 'claude-haiku': 'claude-haiku-5-5', gpt: 'gpt-6.3-astra', 'gpt-mini': 'gpt-5-codex-mini',
+  'gemini-pro': 'gemini-4-argon', 'gemini-flash': 'gemini-3-flash', kimi: 'kimi-k2.6:cloud', glm: 'glm-5.2', qwen: 'qwen/qwen3.5-9b', llama: 'llama-4',
+};
 
 export function sampleDevs(p: Period): Dev[] {
   return SAMPLE.map(([name, country, sync, u], i) => {
@@ -179,7 +194,8 @@ export function sampleDevs(p: Period): Dev[] {
     const verified = ([['claude'], ['codex'], [], ['codex'], ['claude', 'cursor'], [], [], [], ['claude'], [], [], []] as Verifier[][])[i];
     // Output-equivalent tokens per token, 0.012–0.078: cache-heavy samples rank high on the water board.
     const w = Object.fromEntries(Object.entries(scaled).map(([m, v]) => [m, v * (0.012 + ((i * 7) % 12) * 0.006)]));
-    return { id: `sample:${i}`, name, country, sync, u: scaled, w, verified, livePct: [100, 92, 40, 100, 100, 75, 0, 60, 100, 15, 88, 50][i] };
+    const m = Object.fromEntries(Object.entries(scaled).map(([k, v]) => [`${k}|${SAMPLE_MODEL[k.split('|')[1]] ?? k.split('|')[1]}`, v]));
+    return { id: `sample:${i}`, name, country, sync, u: scaled, w, m, verified, livePct: [100, 92, 40, 100, 100, 75, 0, 60, 100, 15, 88, 50][i] };
   });
 }
 

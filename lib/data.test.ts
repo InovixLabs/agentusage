@@ -30,6 +30,18 @@ test('me is flagged and sources combine providers', () => {
   assert.equal(board({ ...all, provider: 'opencode' }, [me], 'u1')[0].tokens, 2);
 });
 
+test('each row shows its top model within the active filters', () => {
+  const me: Dev = { id: 'u1', name: 'Tanjin', country: 'BD', sync: 'just now',
+    u: { 'claude|claude-opus': 9, 'claude|claude-fable': 4, 'codex|gpt': 6 },
+    m: { 'claude|claude-opus|claude-opus-5-5': 5, 'claude|claude-opus|claude-opus-4-8': 4, 'claude|claude-fable|claude-fable-5-2': 4, 'codex|gpt|gpt-6.1-sol': 6 } };
+  assert.equal(board(all, [me])[0].model, 'gpt-6.1-sol');
+  assert.equal(board({ ...all, provider: 'claude' }, [me])[0].model, 'claude-opus-5-5');
+  assert.equal(board({ ...all, model: 'claude-fable' }, [me])[0].model, 'claude-fable-5-2');
+  const noModels: Dev = { ...me, m: undefined };
+  assert.equal(board(all, [noModels])[0].model, '');
+  assert.ok(board(all, sampleDevs('month')).every((r) => r.model));
+});
+
 test('real model ids map to filter families', () => {
   const cases: [string, string][] = [
     ['claude-opus-5-5', 'claude-opus'], ['claude-fable-5-1', 'claude-fable'], ['gpt-5.6-sol', 'gpt'],

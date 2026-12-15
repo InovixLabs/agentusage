@@ -85,7 +85,7 @@ function Header() {
         {me === null && (
           <div className="row" style={{ gap: 8 }}>
             <Link className="btn btn-plain" href={`/signin?next=${encodeURIComponent(path === '/' ? '/onboarding' : path)}`}>Sign in</Link>
-            <Link className="btn btn-primary" href="/signin?next=/onboarding">Claim your name</Link>
+            <Link className="btn btn-primary" href="/signin?next=/onboarding">Join the leaderboard</Link>
           </div>
         )}
         {user && <MemberActions />}

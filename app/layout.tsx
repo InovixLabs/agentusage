@@ -7,7 +7,7 @@ const sans = IBM_Plex_Sans({ subsets: ['latin'], weight: ['400', '500', '600'], 
 const mono = IBM_Plex_Mono({ subsets: ['latin'], weight: ['400', '500'], variable: '--font-plex-mono' });
 const serif = IBM_Plex_Serif({ subsets: ['latin'], weight: ['400', '600'], style: ['normal', 'italic'], variable: '--font-plex-serif' });
 
-const description = 'Show what you build with AI. A profile for your projects and writing, a community for agent workflows, and a public leaderboard of coding-agent usage.';
+const description = 'The leaderboard for AI coding agents. Connect Claude Code, Codex, Cursor and more, and see where your token usage ranks by country, tool and model. Plus a profile and a community for agent workflows.';
 
 export const metadata: Metadata = {
   // Absolute base for link-preview URLs (og:image etc.). BETTER_AUTH_URL is the public site URL.

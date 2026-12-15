@@ -4,11 +4,9 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { api, type MeResponse } from '@/lib/api';
 import { GOALS, HANDLE_RULES, handleProblem, normalizeHandle } from '@/lib/community';
-import type { ProjectView } from '@/lib/community-api';
 import { COUNTRY, handleOf } from '@/lib/data';
+import { ConnectCli } from './ConnectCli';
 import { HandleBox, useHandleCheck } from './HomeClaim';
-import { ProjectForm } from './ProjectForm';
-import { ProjectsManager } from './ProjectsManager';
 import { useMe } from './Shell';
 import { safeNext } from './SignIn';
 import { Icon } from './ui';
@@ -17,7 +15,8 @@ export function CountryOptions() {
   return <>{Object.entries(COUNTRY).sort((a, b) => a[1].localeCompare(b[1])).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</>;
 }
 
-const STEPS = ['Name', 'Project', 'Visibility'];
+// Leaderboard first: name, then where you show up, then connect this machine (skippable). Projects live in the dashboard.
+const STEPS = ['Name', 'Leaderboard', 'Connect'];
 /** A first suggestion from the display name, dropped when it wouldn't be valid (non-Latin names, reserved words). */
 const guessHandle = (name: string) => { const g = name ? handleOf(name).slice(0, 30).replace(/-$/, '') : ''; return handleProblem(g) ? '' : g; };
 const h1 = { fontSize: 28, lineHeight: '34px', fontWeight: 600, letterSpacing: '-0.01em' } as const;
@@ -42,8 +41,10 @@ export function Onboarding() {
   useEffect(() => {
     if (me === null) { const qs = params.toString(); router.replace(`/signin?next=${encodeURIComponent(qs ? `/onboarding?${qs}` : '/onboarding')}`); }
   }, [me, params, router]);
-  // Start at the first unfinished step: no name yet → 1, no country yet → 3.
-  useEffect(() => { if (u && step === null) setStepState(askedHandle || !u.handle ? 1 : !u.country ? 3 : 1); }, [u, step, askedHandle]);
+  // Start at the first unfinished step: no name → 1, no country → 2, nothing synced yet → 3 (unless we're on the way somewhere).
+  useEffect(() => {
+    if (u && step === null) setStepState(askedHandle || !u.handle ? 1 : !u.country ? 2 : !me?.hasUsage && !after ? 3 : 1);
+  }, [u, step, askedHandle, me?.hasUsage, after]);
 
   const go = (n: number) => {
     setStepState(n);
@@ -58,8 +59,8 @@ export function Onboarding() {
     <>
       <div style={{ background: '#fff', borderBottom: '1px solid var(--border)' }}>
         <div className="row" style={{ maxWidth: 1200, margin: '0 auto', padding: '8px 24px', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
-          <span style={{ fontSize: 15, fontWeight: 600 }}>Set up your portfolio</span>
-          <Link className="btn btn-plain btn-sm" href="/">Save and finish later</Link>
+          <span style={{ fontSize: 15, fontWeight: 600 }}>Get on the leaderboard</span>
+          <Link className="btn btn-plain btn-sm" href="/leaderboard">Save and finish later</Link>
         </div>
       </div>
       <div className="col" style={{ padding: '32px 16px 72px', alignItems: 'center', gap: 28 }}>
@@ -85,8 +86,8 @@ export function Onboarding() {
         </ol>
 
         {step === 1 && <StepName me={me} initial={askedHandle || u!.handle || guessHandle(u!.displayName)} onSaved={setMe} onNext={() => go(2)} />}
-        {step === 2 && <StepProject handle={u!.handle} onNext={() => go(3)} onBack={() => go(1)} />}
-        {step === 3 && <StepVisibility me={me} after={after} onSaved={setMe} onBack={() => go(2)} onNeedName={() => go(1)} />}
+        {step === 2 && <StepVisibility me={me} after={after} onSaved={setMe} onNext={() => go(3)} onBack={() => go(1)} onNeedName={() => go(1)} />}
+        {step === 3 && <ConnectCli skipHref="/leaderboard" />}
       </div>
     </>
   );
@@ -186,53 +187,24 @@ function StepName({ me, initial, onSaved, onNext }: { me: MeResponse; initial: s
   );
 }
 
-function StepProject({ handle, onNext, onBack }: { handle: string | null; onNext: () => void; onBack: () => void }) {
-  const [list, setList] = useState<ProjectView[] | null>(null);
-  useEffect(() => { api<ProjectView[]>('/me/projects').then(setList).catch(() => setList([])); }, []);
-
-  return (
-    <section className="card col" aria-labelledby="t-project" style={{ width: '100%', maxWidth: 760, padding: 'clamp(20px, 5vw, 32px)', gap: 24 }}>
-      {handle && (
-        <div role="status" className="row" style={{ gap: 10, padding: '12px 14px', borderRadius: 10, background: 'var(--connected-soft)', color: 'var(--connected)', fontSize: 14, fontWeight: 500 }}>
-          <Icon name="check" /><span><span className="mono">agentusage.app/u/{handle}</span> is yours.</span>
-        </div>
-      )}
-      <div className="col" style={{ gap: 8 }}>
-        <h1 id="t-project" style={h1}>{list?.length ? 'Your projects' : 'Add your first project'}</h1>
-        <p style={lead}>One is enough to start. Say what it does and who it's for; add more later.</p>
-      </div>
-      {!list && <p className="muted" role="status">Loading…</p>}
-      {list?.length === 0 && <ProjectForm onSaved={onNext} onCancel={onNext} cancelLabel="Skip for now" submitLabel="Continue" />}
-      {!!list?.length && (
-        <>
-          <ProjectsManager />
-          <div style={footer}>
-            <button type="button" className="btn btn-plain" onClick={onBack}>Back</button>
-            <button type="button" className="btn btn-primary" onClick={onNext}>Continue</button>
-          </div>
-        </>
-      )}
-    </section>
-  );
-}
-
-function StepVisibility({ me, after, onSaved, onBack, onNeedName }: {
-  me: MeResponse; after: string; onSaved: (m: MeResponse) => void; onBack: () => void; onNeedName: () => void;
+function StepVisibility({ me, after, onSaved, onNext, onBack, onNeedName }: {
+  me: MeResponse; after: string; onSaved: (m: MeResponse) => void; onNext: () => void; onBack: () => void; onNeedName: () => void;
 }) {
   const router = useRouter();
   const u = me.user;
-  // First visit: usage starts private. Coming back: show what's saved.
-  const [isPublic, setPublic] = useState(u.country ? u.isPublic : false);
+  // First visit: on the leaderboard by default. Coming back: show what's saved.
+  const [isPublic, setPublic] = useState(u.country ? u.isPublic : true);
   const [country, setCountry] = useState(u.country ?? '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
-  const finish = async (dest: string) => {
+  const finish = async () => {
     if (!u.handle) { onNeedName(); return; }
     setBusy(true); setError('');
     try {
       onSaved(await api<MeResponse>('/me', 'PATCH', { isPublic, country }));
-      router.push(dest);
+      // Sent here to do something (comment, approve a CLI login…): go back to it. Otherwise: connect this machine.
+      if (after) router.push(after); else { setBusy(false); onNext(); }
     } catch (err) { setError((err as Error).message); setBusy(false); }
   };
 
@@ -242,22 +214,17 @@ function StepVisibility({ me, after, onSaved, onBack, onNeedName }: {
   ];
 
   return (
-    <form className="col" aria-labelledby="t-activity" onSubmit={(e) => { e.preventDefault(); finish(after || `/u/${u.handle}`); }} style={{ width: '100%', maxWidth: 1040, gap: 24 }}>
+    <form className="col" aria-labelledby="t-activity" onSubmit={(e) => { e.preventDefault(); finish(); }} style={{ width: '100%', maxWidth: 1040, gap: 24 }}>
       <style href="onb-switch" precedence="default">{SWITCH_CSS}</style>
       <div className="col" style={{ gap: 8 }}>
-        <h1 id="t-activity" style={h1}>Choose what's public</h1>
-        <p style={{ ...lead, maxWidth: 640 }}>Your name, handle, projects and published posts are public. Your agent usage is public only when you turn it on. You can change this any time.</p>
+        <h1 id="t-activity" style={h1}>Join the leaderboard</h1>
+        <p style={{ ...lead, maxWidth: 640 }}>Once your machine is connected, your reported tokens and rank show on the leaderboard and your profile. Prefer to stay off it? Turn it off here or in Privacy, any time.</p>
       </div>
       <div className="row" style={{ flexWrap: 'wrap', alignItems: 'flex-start', gap: 24 }}>
         <div className="card" style={{ flex: '999 1 520px', minWidth: 0, padding: '8px 24px' }}>
-          <Group title="Always public">
-            <Toggle id="v-name" label="Name and handle" hint="Shown on your profile and with everything you publish." on locked />
-            <Toggle id="v-projects" label="Projects" hint="The projects you add, in the order you choose." on locked />
-            <Toggle id="v-posts" label="Published posts" hint="Drafts stay private until you publish them." on locked />
-          </Group>
           <Group title="Agent activity" badge={me.hasUsage ? undefined : 'Not connected yet'}
             note={me.hasUsage ? 'Everything is labelled "Locally reported" with its period.' : 'Fills in after you connect the CLI. Everything is labelled "Locally reported" with its period.'}>
-            <Toggle id="v-usage" label="Show my agent usage" hint="Reported token totals and rank on the leaderboard, and the Usage tab on your profile." on={isPublic} onChange={() => setPublic(!isPublic)} />
+            <Toggle id="v-usage" label="Show me on the leaderboard" hint="Reported token totals, top model and rank on the leaderboard, and the Usage tab on your profile." on={isPublic} onChange={() => setPublic(!isPublic)} />
           </Group>
           <Group title="Country">
             <div className="field">
@@ -268,6 +235,11 @@ function StepVisibility({ me, after, onSaved, onBack, onNeedName }: {
               </select>
               <span className="cap">Self-reported. Used for the country leaderboard, and shown there only when your usage is public.</span>
             </div>
+          </Group>
+          <Group title="Always public">
+            <Toggle id="v-name" label="Name and handle" hint="Shown on your profile and with everything you publish." on locked />
+            <Toggle id="v-projects" label="Projects" hint="The projects you add, in the order you choose." on locked />
+            <Toggle id="v-posts" label="Published posts" hint="Drafts stay private until you publish them." on locked />
           </Group>
           <p className="cap" style={{ padding: '16px 0', fontSize: 13, lineHeight: '19px' }}>Hiding usage never hides your writing, and publishing a post never makes usage public.</p>
         </div>
@@ -289,11 +261,7 @@ function StepVisibility({ me, after, onSaved, onBack, onNeedName }: {
       <div className="row" style={{ flexWrap: 'wrap', justifyContent: 'space-between', gap: 12 }}>
         <button type="button" className="btn btn-plain" onClick={onBack}>Back</button>
         <div className="row" style={{ flexWrap: 'wrap', gap: 8 }}>
-          {!after && (
-            <button type="button" className="btn btn-secondary" disabled={busy || !country}
-              onClick={(e) => { if (e.currentTarget.form?.reportValidity()) finish('/connect'); }}>Save and connect the CLI</button>
-          )}
-          <button type="submit" className="btn btn-primary" disabled={busy || !country}>{busy ? 'Saving…' : after ? 'Save and continue' : 'Finish'}</button>
+          <button type="submit" className="btn btn-primary" disabled={busy || !country}>{busy ? 'Saving…' : after ? 'Save and continue' : 'Continue: connect your machine'}</button>
         </div>
       </div>
     </form>

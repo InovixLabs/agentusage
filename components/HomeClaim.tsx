@@ -59,10 +59,10 @@ export function HomeClaim() {
       <label htmlFor="claim" className="label">Claim your name</label>
       <div className="row" style={{ gap: 8, flexWrap: 'wrap', alignItems: 'stretch' }}>
         <HandleBox id="claim" value={h} onChange={setH} describedBy="claim-status" size={16} />
-        <Link className="btn btn-primary" href={href} style={{ minHeight: 52, padding: '0 22px', fontSize: 15 }}>Create your portfolio</Link>
+        <Link className="btn btn-secondary" href={href} style={{ minHeight: 52, padding: '0 22px', fontSize: 15 }}>Claim it</Link>
       </div>
       <div id="claim-status" aria-live="polite" style={{ minHeight: 20, fontSize: 13, lineHeight: '20px' }}>
-        {!h && <span className="muted">Free. One link for your projects, writing and agent activity.</span>}
+        {!h && <span className="muted">Free. One link for your usage, projects and writing.</span>}
         {checking && <span className="muted">Checking…</span>}
         {ok && (
           <span className="row" style={{ display: 'inline-flex', gap: 6, color: 'var(--connected)', fontWeight: 500 }}>

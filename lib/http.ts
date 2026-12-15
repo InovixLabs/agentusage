@@ -21,14 +21,14 @@ export async function body(req: Request): Promise<any> {
   try { return JSON.parse(text); } catch { return fail(400, 'Invalid JSON'); }
 }
 
-/** The signed-in person's profile, created on first visit after sign-in. */
+/** The signed-in person's profile, created on first visit after sign-in. Usage starts public (ranked once a country is set); hide it in onboarding or Privacy. */
 export async function sessionProfile(req: Request | { headers: Headers }): Promise<Profile | null> {
   const session = await auth.api.getSession({ headers: req.headers });
   if (!session) return null;
   const id = session.user.id;
   const existing = await profiles.findOne({ _id: id });
   if (existing) return existing;
-  const p: Profile = { _id: id, email: session.user.email.toLowerCase(), displayName: session.user.name ?? '', country: null, isPublic: false, createdAt: new Date() };
+  const p: Profile = { _id: id, email: session.user.email.toLowerCase(), displayName: session.user.name ?? '', country: null, isPublic: true, createdAt: new Date() };
   await profiles.updateOne({ _id: id }, { $setOnInsert: p }, { upsert: true });
   return (await profiles.findOne({ _id: id }))!;
 }
