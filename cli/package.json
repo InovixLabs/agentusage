@@ -1,0 +1,37 @@
+{
+  "name": "agentusage-cli",
+  "version": "0.7.0",
+  "description": "Open-source companion for Agent Usage: reports token counts from Claude Code, Codex, Pi, OpenCode, Muse Code and Gemini CLI, never content.",
+  "type": "module",
+  "bin": {
+    "agentusage": "bin.js"
+  },
+  "files": [
+    "bin.js",
+    "collect.js",
+    "autosync.js",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=22.13"
+  },
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "keywords": [
+    "claude-code",
+    "codex",
+    "opencode",
+    "pi",
+    "gemini-cli",
+    "cursor",
+    "tokens",
+    "usage",
+    "leaderboard",
+    "cli"
+  ]
+}
