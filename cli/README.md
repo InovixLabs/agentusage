@@ -62,7 +62,7 @@ One record per tool, model and UTC day:
 ```json
 {
   "provider": "claude",
-  "model": "claude-sonnet-5-5",
+  "model": "claude-fable-5-2",
   "date": "2026-09-29",
   "input_tokens": 18230,
   "cached_input_tokens": 96410,

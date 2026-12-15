@@ -51,9 +51,12 @@ export const SEED: SeedEntry[] = [
   m('claude-opus-5', 'Claude Opus 5', 'Anthropic', 'proprietary', 'https://www.anthropic.com/claude'),
   m('claude-sonnet-5-5', 'Claude Sonnet 5.5', 'Anthropic', 'proprietary', 'https://www.anthropic.com/claude'),
   m('claude-sonnet-5', 'Claude Sonnet 5', 'Anthropic', 'proprietary', 'https://www.anthropic.com/claude'),
+  m('claude-fable-5-2', 'Claude Fable 5.2', 'Anthropic', 'proprietary', 'https://www.anthropic.com/claude'),
   m('claude-fable-5-1', 'Claude Fable 5.1', 'Anthropic', 'proprietary', 'https://www.anthropic.com/claude'),
   m('claude-haiku-5-5', 'Claude Haiku 5.5', 'Anthropic', 'proprietary', 'https://www.anthropic.com/claude'),
   m('claude-opus-4-8', 'Claude Opus 4.8', 'Anthropic', 'proprietary', 'https://www.anthropic.com/claude'),
+  m('gpt-6-3-astra', 'GPT-6.3 Astra', 'OpenAI', 'proprietary', 'https://openai.com'),
+  m('gpt-6-2-sol', 'GPT-6.2 Sol', 'OpenAI', 'proprietary', 'https://openai.com'),
   m('gpt-6-1-sol', 'GPT-6.1 Sol', 'OpenAI', 'proprietary', 'https://openai.com'),
   m('gpt-6-astra', 'GPT-6 Astra', 'OpenAI', 'proprietary', 'https://openai.com'),
   m('gpt-5-6-sol', 'GPT-5.6 Sol', 'OpenAI', 'proprietary', 'https://openai.com'),
@@ -65,6 +68,7 @@ export const SEED: SeedEntry[] = [
   m('kimi-k2-6', 'Kimi K2.6', 'Moonshot AI', 'open', 'https://www.kimi.com'),
   m('minimax-m3', 'MiniMax M3', 'MiniMax', 'open', 'https://www.minimax.io'),
   m('deepseek-v4-pro', 'DeepSeek V4 Pro', 'DeepSeek', 'open', 'https://www.deepseek.com'),
+  m('qwen4', 'Qwen4', 'Alibaba', 'open', 'https://qwen.ai'),
   m('qwen3-5', 'Qwen3.5', 'Alibaba', 'open', 'https://qwen.ai', ['qwen3-5', 'qwen3-5-9b']),
   t('claude-code', 'Claude Code', 'Anthropic', 'cli', false, 'claude', 'https://www.anthropic.com/claude-code'),
   t('codex-cli', 'Codex CLI', 'OpenAI', 'cli', true, 'codex', 'https://github.com/openai/codex'),
@@ -75,6 +79,12 @@ export const SEED: SeedEntry[] = [
   t('muse-code', 'Muse Code', 'Muse', 'cli', false, 'muse', 'https://muse.dev'),
   t('openrouter', 'OpenRouter', 'OpenRouter', 'router', false, undefined, 'https://openrouter.ai'),
 ];
+
+/** Display name for a raw model id: the seed entry's name when one matches ("claude-fable-5-2" → "Claude Fable 5.2"), else the id. */
+export function modelName(model: string): string {
+  const k = modelKey(model);
+  return SEED.find((e) => e.kind === 'model' && e.aliases?.includes(k))?.name ?? model;
+}
 
 /** Rank: votes first, then usage share, then name, so a board with no votes yet still reads as real usage. */
 export function rankOrder<T extends { votes: number; share: number; name: string }>(rows: T[], by: 'votes' | 'usage'): T[] {

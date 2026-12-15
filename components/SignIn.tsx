@@ -50,7 +50,7 @@ export function SignIn({ google, dev }: { google: boolean; dev: boolean }) {
         <div className="card col" style={{ padding: '36px 32px', gap: 20 }}>
           <div className="col" style={{ gap: 8 }}>
             <h1 className="title" style={{ letterSpacing: '-0.01em' }}>Sign in to Agent Usage</h1>
-            <p className="muted" style={{ fontSize: 15, lineHeight: '24px' }}>New here? Signing in creates your account. Nothing becomes public until you publish it.</p>
+            <p className="muted" style={{ fontSize: 15, lineHeight: '24px' }}>New here? Signing in creates your account. Your usage joins the leaderboard once you connect a machine; hide it any time.</p>
           </div>
           {note && <div role="note" style={{ padding: '12px 14px', borderRadius: 10, background: 'var(--accent-soft)', fontSize: 14, lineHeight: '21px' }}>{note}</div>}
 

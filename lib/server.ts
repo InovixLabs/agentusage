@@ -79,10 +79,11 @@ const dateMatch = (p: Period) => { const { from, to } = periodRange(p); return f
 async function devsFor(p: Period, status: 'ranked' | 'new' | 'review' = 'ranked', includeId?: string, liveOnly = false): Promise<Dev[]> {
   // ponytail: aggregates raw daily records per request; add a pre-rolled summary collection once this gets slow.
   // Provider-verified records (Cursor's API) count as live: they never came from local logs.
-  const sums = await records.aggregate<{ _id: { u: string; k: string }; t: number; l: number; w: number }>([
+  const sums = await records.aggregate<{ _id: { u: string; k: string; m: string }; t: number; l: number; w: number }>([
     { $match: { date: dateMatch(p), ...(liveOnly ? { $or: [{ live: true }, { verified: true }] } : {}) } },
     { $group: {
-      _id: { u: '$userId', k: { $concat: ['$provider', '|', '$family'] } }, t: { $sum: '$total' },
+      // Per model, so each row can show its top model; folded back into provider|family below.
+      _id: { u: '$userId', k: { $concat: ['$provider', '|', '$family'] }, m: '$model' }, t: { $sum: '$total' },
       l: { $sum: { $cond: [{ $or: [{ $eq: ['$live', true] }, { $eq: ['$verified', true] }] }, '$total', 0] } },
       // Output-equivalent tokens for the water board. `input` includes cache writes, so writes add only their extra weight.
       w: { $sum: { $add: [
@@ -94,9 +95,15 @@ async function devsFor(p: Period, status: 'ranked' | 'new' | 'review' = 'ranked'
   const usage = new Map<string, Record<string, number>>();
   const live = new Map<string, { t: number; l: number }>();
   const water = new Map<string, Record<string, number>>();
+  const models = new Map<string, Record<string, number>>();
+  const add = (map: Map<string, Record<string, number>>, u: string, k: string, v: number) => {
+    const o = map.get(u) ?? map.set(u, {}).get(u)!;
+    o[k] = (o[k] ?? 0) + v;
+  };
   for (const s of sums) {
-    (usage.get(s._id.u) ?? usage.set(s._id.u, {}).get(s._id.u)!)[s._id.k] = s.t;
-    (water.get(s._id.u) ?? water.set(s._id.u, {}).get(s._id.u)!)[s._id.k] = s.w;
+    add(usage, s._id.u, s._id.k, s.t);
+    add(water, s._id.u, s._id.k, s.w);
+    add(models, s._id.u, `${s._id.k}|${s._id.m}`, s.t);
     const x = live.get(s._id.u) ?? { t: 0, l: 0 };
     x.t += s.t; x.l += s.l; live.set(s._id.u, x);
   }
@@ -106,7 +113,7 @@ async function devsFor(p: Period, status: 'ranked' | 'new' | 'review' = 'ranked'
     .filter((u) => u._id === includeId || (u.isPublic && u.country && standing(u, devs.get(u._id)?.firstPair ?? null).status === status))
     .map((u) => ({
       id: u._id, name: u.displayName, handle: u.handle, country: u.country ?? '', sync: ago(devs.get(u._id)?.lastSync?.toISOString()),
-      u: usage.get(u._id) ?? {}, w: water.get(u._id) ?? {}, verified: verifiedOf(u),
+      u: usage.get(u._id) ?? {}, w: water.get(u._id) ?? {}, m: models.get(u._id) ?? {}, verified: verifiedOf(u),
       livePct: live.get(u._id)?.t ? Math.round((live.get(u._id)!.l / live.get(u._id)!.t) * 100) : 0,
     }));
   return SAMPLE && status === 'ranked' ? [...real, ...sampleDevs(p)] : real;

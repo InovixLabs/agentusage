@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { inCategory, modelKey, monthKey, nameKey, rankOrder, SEED, usd } from './rankings.ts';
+import { inCategory, modelKey, modelName, monthKey, nameKey, rankOrder, SEED, usd } from './rankings.ts';
 
 test('model ids from every collector map to one key', () => {
   const cases: [string, string][] = [
@@ -47,4 +47,14 @@ test('names collide regardless of spacing and punctuation; months are UTC', () =
   assert.equal(usd(0.28), '$0.28');
   assert.equal(usd(25), '$25');
   assert.equal(usd(null), null);
+});
+
+test('model names: seed names for known ids, the raw id otherwise', () => {
+  assert.equal(modelName('claude-fable-5-2'), 'Claude Fable 5.2');
+  assert.equal(modelName('claude-opus-4-8-thinking-high'), 'Claude Opus 4.8');
+  assert.equal(modelName('glm-5.2:cloud'), 'GLM-5.2');
+  assert.equal(modelName('gpt-6.3-astra'), 'GPT-6.3 Astra');
+  assert.equal(modelName('qwen4:35b-a3b'), 'Qwen4');
+  assert.equal(modelName('some-new-model-9'), 'some-new-model-9');
+  assert.equal(modelName(''), '');
 });

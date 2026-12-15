@@ -18,7 +18,7 @@ const READS = [
 const REVIEW_PROMPT = `Review the source of the npm package ${PKG} (bin.js and collect.js; download it with "npm pack ${PKG}"). List every field it sends over the network, confirm it never uploads prompts, responses, file paths, repository names or credentials, and point to the exact lines that build the upload payload.`;
 const EXAMPLE_RECORD = `{
   "provider": "claude",
-  "model": "claude-sonnet-5-5",
+  "model": "claude-fable-5-2",
   "date": "2026-09-29",
   "input_tokens": 18230,
   "cached_input_tokens": 96410,
@@ -36,7 +36,8 @@ const LOGIN = `npx ${PKG} login`;
 const T = PALETTE.dark;
 const code = { fontFamily: 'var(--mono)' } as const;
 
-export function ConnectCli() {
+/** The connect page, also the last onboarding step: there `skipHref` adds a way to leave without connecting. */
+export function ConnectCli({ skipHref }: { skipHref?: string } = {}) {
   const { me, refresh } = useMe();
   const router = useRouter();
   const [startedAt] = useState(() => new Date().toISOString());
@@ -49,7 +50,7 @@ export function ConnectCli() {
   const paired = synced ?? active.find((d) => d.pairedAt >= startedAt);
   const at = synced ? 3 : paired ? 2 : 0;
 
-  useEffect(() => { if (me === null) router.replace('/signin?next=/connect'); }, [me, router]);
+  useEffect(() => { if (me === null && !skipHref) router.replace('/signin?next=/connect'); }, [me, router, skipHref]);
   const waiting = !!me && !synced;
   useEffect(() => {
     if (!waiting) return;
@@ -81,11 +82,14 @@ export function ConnectCli() {
   ];
 
   return (
-    <div className="page" style={{ maxWidth: 1168, gap: 28, paddingBottom: 72 }}>
-      <div className="col" style={{ gap: 8, maxWidth: 720 }}>
-        <span className="label muted">Optional</span>
-        <h1 className="title" style={{ letterSpacing: '-0.01em' }}>Connect your coding tools</h1>
-        <p className="muted" style={{ fontSize: 15, lineHeight: '24px' }}>The companion reads usage counts from logs on your own machine and syncs every 30 minutes. Your code and conversations stay on your device. The companion sends usage counts, model names, and dates.</p>
+    <div className="page" style={{ maxWidth: 1168, gap: 28, paddingBottom: 72, ...(skipHref ? { width: '100%', padding: 0 } : {}) }}>
+      <div className="row wrap-sm" style={{ justifyContent: 'space-between', alignItems: 'flex-end', gap: 16 }}>
+        <div className="col" style={{ gap: 8, maxWidth: 720 }}>
+          {skipHref && <span className="label" style={{ color: 'var(--accent)' }}>Last step</span>}
+          <h1 className="title" style={{ letterSpacing: '-0.01em' }}>Connect your machine to get ranked</h1>
+          <p className="muted" style={{ fontSize: 15, lineHeight: '24px' }}>One command links Claude Code, Codex, OpenCode and the other tools on this computer to your profile, then your usage shows up on the leaderboard and keeps syncing every 30 minutes. Your code and conversations stay on your device: only token counts, model names and dates are sent.</p>
+        </div>
+        {skipHref && !synced && <Link className="btn btn-plain" href={skipHref}>Skip for now</Link>}
       </div>
 
       <div className="row" style={{ flexWrap: 'wrap', alignItems: 'flex-start', gap: 24 }}>
@@ -100,6 +104,7 @@ export function ConnectCli() {
               Turn auto-sync on or off any time with <code style={code}>npx {PKG} autosync on|off</code>; <code style={code}>npx {PKG} sync</code> uploads right now.
             </span>
             {at === 0 && <div><button type="button" className="btn btn-secondary" onClick={() => refresh().catch(() => {})}>I've run it, check again</button></div>}
+            {at === 0 && skipHref && <span className="cap">Not on your coding machine right now? Skip for now and run the command there later: your profile waits for it.</span>}
           </Step>
           <Step n={2} at={at} title="Approve this device">
             {paired
@@ -138,11 +143,12 @@ export function ConnectCli() {
                 {month && month.total === 0 && <span className="muted" style={{ fontSize: 14 }}>No usage reported yet this month.</span>}
                 <p style={{ padding: '12px 14px', borderRadius: 10, background: 'var(--bg-subtle)', fontSize: 14, lineHeight: '21px' }}>
                   {usagePublic
-                    ? 'Your usage is public: it appears on the leaderboard and on the Usage tab of your profile.'
-                    : 'Nothing new is public. Your usage stays private until you turn it on.'}
+                    ? 'You\'re on the leaderboard: your usage shows there and on the Usage tab of your profile. '
+                    : 'Your usage is hidden, so you won\'t appear on the leaderboard. '}
+                  <Link href="/dashboard/privacy">{usagePublic ? 'Hide it' : 'Show it'}</Link>
                 </p>
                 <div className="row" style={{ flexWrap: 'wrap', gap: 8 }}>
-                  <Link className="btn btn-primary" href="/onboarding?step=3">Choose what's public</Link>
+                  <Link className="btn btn-primary" href="/leaderboard">See your rank</Link>
                   <Link className="btn btn-secondary" href="/dashboard/usage">View my usage</Link>
                 </div>
               </div>

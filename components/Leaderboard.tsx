@@ -3,13 +3,19 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import { compact, fmt, PROVIDER_NAME, VERIFIERS, type Filters, type Period, type Provider, type Row, type Verifier } from '@/lib/data';
+import { modelName } from '@/lib/rankings';
 import { fmtCountRange, fmtLitresRange, mlPerMillion, waterRange } from '@/lib/usage-value';
 import { CountryOptions } from './Onboarding';
-import { useMe } from './Shell';
+import { PKG, useMe } from './Shell';
 
 type Pending = Omit<Row, 'rank'> & { status: 'new' | 'review' };
 type Board = { rows: Row[]; pending: Pending[]; total: number; label: string; sample: boolean; models: string[]; probationDays: number; waterMin: number };
 type Metric = 'tokens' | 'water';
+
+/** The row's most-used model under the current filters, by its display name; the raw id on hover. */
+const ModelCell = ({ model }: { model: string }) => (
+  <td style={{ fontSize: 13, whiteSpace: 'nowrap' }} title={model || undefined}>{model ? modelName(model) : <span className="muted">—</span>}</td>
+);
 
 export function VerifiedBadge({ verified }: { verified: Verifier[] }) {
   if (!verified.length) return null;
@@ -88,10 +94,10 @@ export function Leaderboard() {
       {showConnect && (
         <div className="cta-dashed wrap-sm" style={{ padding: '16px 24px' }}>
           <div>
-            <div style={{ fontSize: 16, fontWeight: 600 }}>Connect a tool to appear on the leaderboard.</div>
-            <div className="muted" style={{ fontSize: 14 }}>Install the companion and pair this device. It takes about two minutes.</div>
+            <div style={{ fontSize: 16, fontWeight: 600 }}>You&apos;re not on the leaderboard yet.</div>
+            <div className="muted" style={{ fontSize: 14 }}>Run <code className="mono" style={{ color: 'var(--ink)' }}>npx {PKG} login</code> in your terminal and approve it here. About two minutes, token counts only.</div>
           </div>
-          <Link className="btn btn-primary" href="/connect">Connect a tool</Link>
+          <Link className="btn btn-primary" href="/connect">Connect my machine</Link>
         </div>
       )}
 
@@ -131,7 +137,7 @@ export function Leaderboard() {
           <table className="tbl">
             <thead><tr><th scope="col" style={{ width: 56 }}>Rank</th><th scope="col">Developer</th><th scope="col">Country</th>
               {water && <><th scope="col" className="num">mL per 1M tokens, est.</th><th scope="col" className="num">Water, est.</th></>}
-              <th scope="col" className="num">Tokens</th><th scope="col">Trust</th><th scope="col">Source</th><th scope="col">Last sync</th></tr></thead>
+              <th scope="col" className="num">Tokens</th><th scope="col">Top model</th><th scope="col">Trust</th><th scope="col">Source</th><th scope="col">Last sync</th></tr></thead>
             <tbody>
               {rows.map((r) => (
                 <tr key={r.rank + r.name} className={r.isMe ? 'me' : ''}>
@@ -148,6 +154,7 @@ export function Leaderboard() {
                     <td className="num">{fmtLitresRange(waterRange(r.oe))}</td>
                   </>}
                   <td className="num" title={`${fmt(r.tokens)} tokens`}>{compact(r.tokens)}</td>
+                  <ModelCell model={r.model} />
                   <td><LiveBadge pct={r.livePct} /></td>
                   <td><span className="badge b-neutral">{r.source}</span></td>
                   <td className="muted" style={{ fontSize: 13 }}>{r.sync}</td>
@@ -172,6 +179,7 @@ export function Leaderboard() {
                   <td style={{ fontWeight: 500 }}>{r.handle ? <Link className="link-quiet" href={`/u/${r.handle}`}>{r.name}</Link> : r.name}{r.isMe && <span style={{ fontWeight: 400, color: 'var(--accent-hover)' }}> (you)</span>}</td>
                   <td className="muted" style={{ fontSize: 13 }}>{r.countryName}</td>
                   <td className="num" title={`${fmt(r.tokens)} tokens`}>{compact(r.tokens)}</td>
+                  <ModelCell model={r.model} />
                   <td><LiveBadge pct={r.livePct} /></td>
                   <td><span className="badge b-neutral">{r.source}</span></td>
                   <td className="muted" style={{ fontSize: 13 }}>{r.sync}</td>
