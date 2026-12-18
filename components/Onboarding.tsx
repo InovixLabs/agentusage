@@ -7,6 +7,7 @@ import { GOALS, HANDLE_RULES, handleProblem, normalizeHandle } from '@/lib/commu
 import { COUNTRY, handleOf } from '@/lib/data';
 import { ConnectCli } from './ConnectCli';
 import { HandleBox, useHandleCheck } from './HomeClaim';
+import { ProfessionPicker } from './ProfessionPicker';
 import { useMe } from './Shell';
 import { safeNext } from './SignIn';
 import { Icon } from './ui';
@@ -195,6 +196,7 @@ function StepVisibility({ me, after, onSaved, onNext, onBack, onNeedName }: {
   // First visit: on the leaderboard by default. Coming back: show what's saved.
   const [isPublic, setPublic] = useState(u.country ? u.isPublic : true);
   const [country, setCountry] = useState(u.country ?? '');
+  const [profession, setProfession] = useState(u.profession);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -202,7 +204,7 @@ function StepVisibility({ me, after, onSaved, onNext, onBack, onNeedName }: {
     if (!u.handle) { onNeedName(); return; }
     setBusy(true); setError('');
     try {
-      onSaved(await api<MeResponse>('/me', 'PATCH', { isPublic, country }));
+      onSaved(await api<MeResponse>('/me', 'PATCH', { isPublic, country, profession }));
       // Sent here to do something (comment, approve a CLI login…): go back to it. Otherwise: connect this machine.
       if (after) router.push(after); else { setBusy(false); onNext(); }
     } catch (err) { setError((err as Error).message); setBusy(false); }
@@ -210,7 +212,7 @@ function StepVisibility({ me, after, onSaved, onNext, onBack, onNeedName }: {
 
   const see: [string, boolean][] = [
     ['Name and handle', true], ['Projects', true], ['Published posts', true],
-    ['Reported token totals', isPublic], ['Leaderboard rank', isPublic], ['Country', isPublic],
+    ['Reported token totals', isPublic], ['Leaderboard rank', isPublic], ['Country', isPublic], ['Profession', isPublic && !!profession],
   ];
 
   return (
@@ -234,6 +236,13 @@ function StepVisibility({ me, after, onSaved, onNext, onBack, onNeedName }: {
                 <CountryOptions />
               </select>
               <span className="cap">Self-reported. Used for the country leaderboard, and shown there only when your usage is public.</span>
+            </div>
+          </Group>
+          <Group title="Profession" badge="Optional">
+            <div className="field">
+              <label htmlFor="profession" className="label">What you do</label>
+              <ProfessionPicker id="profession" value={profession} onChange={setProfession} describedBy="profession-hint" />
+              <span id="profession-hint" className="cap">Shown as a small icon next to your name on the leaderboard. Skip it or change it any time in Dashboard → Profile.</span>
             </div>
           </Group>
           <Group title="Always public">
@@ -273,7 +282,7 @@ function Group({ title, badge, note, children }: { title: string; badge?: string
     <div className="col" style={{ padding: '20px 0', borderBottom: '1px solid var(--border)', gap: 14 }}>
       <div className="row" style={{ flexWrap: 'wrap', gap: 10 }}>
         <h2 style={{ fontSize: 18, lineHeight: '26px', fontWeight: 600 }}>{title}</h2>
-        {badge && <span className="badge b-partial">{badge}</span>}
+        {badge && <span className={`badge ${badge === 'Optional' ? 'b-neutral' : 'b-partial'}`}>{badge}</span>}
       </div>
       {note && <p className="cap" style={{ marginTop: -6, fontSize: 13, lineHeight: '19px' }}>{note}</p>}
       {children}

@@ -73,3 +73,9 @@ test('compact token counts read like CodexBar', () => {
   ];
   for (const [n, s] of cases) assert.equal(compact(n), s, String(n));
 });
+
+test('rows carry the profession, empty when not chosen', () => {
+  const dev: Dev = { id: 'u1', name: 'A', country: 'BD', profession: 'devops-engineer', sync: '', u: { 'codex|gpt': 3 } };
+  assert.equal(board(all, [dev])[0].profession, 'devops-engineer');
+  assert.equal(board(all, [{ ...dev, profession: undefined }])[0].profession, '');
+});

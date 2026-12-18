@@ -1,6 +1,7 @@
 // Small shared pieces usable from server and client components alike (no hooks, no 'use client').
 import Link from 'next/link';
 import type { PublicUser } from '@/lib/community-api';
+import { isProfession, PROFESSIONS } from '@/lib/professions';
 
 export function Avatar({ user, size = 36, link = false }: { user: Pick<PublicUser, 'initials' | 'color' | 'handle' | 'displayName'>; size?: number; link?: boolean }) {
   const style = { width: size, height: size, background: user.color, fontSize: Math.round(size * 0.36) };
@@ -30,6 +31,17 @@ export function Icon({ name, size = 16, filled = false }: { name: IconName; size
   return (
     <svg width={size} height={size} viewBox="0 0 16 16" fill={filled ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       {paths[name]}
+    </svg>
+  );
+}
+
+/** A profession's icon (lib/professions.ts), with its name as the accessible label and tooltip. Nothing for '' or an unknown key. */
+export function ProfessionIcon({ profession, size = 16 }: { profession: string; size?: number }) {
+  if (!isProfession(profession)) return null;
+  const p = PROFESSIONS[profession];
+  return (
+    <svg width={size} height={size} viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" role="img" aria-label={p.label} style={{ flex: '0 0 auto' }}>
+      <title>{p.label}</title><path d={p.icon} />
     </svg>
   );
 }

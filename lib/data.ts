@@ -116,7 +116,7 @@ export function ago(iso: string | null | undefined, now = Date.now()): string {
 
 /** A leaderboard entrant. `u` maps "provider|family" → tokens already summed for the chosen period. */
 export type Dev = {
-  id: string; name: string; handle?: string; country: string; sync: string; u: Record<string, number>; verified?: Verifier[]; livePct?: number;
+  id: string; name: string; handle?: string; country: string; profession?: string; sync: string; u: Record<string, number>; verified?: Verifier[]; livePct?: number;
   /** Same keys as `u`: output-equivalent tokens (lib/usage-value.ts WATER_WEIGHTS), the base of the water estimate. */
   w?: Record<string, number>;
   /** "provider|family|raw model id" → tokens, for the row's top model. */
@@ -132,6 +132,8 @@ export type Row = {
   oe: number;
   /** Raw id of the model with the most tokens under the same filters ('' when unknown). */
   model: string;
+  /** Key from lib/professions.ts, '' when not chosen. */
+  profession: string;
 };
 
 export function board(f: Filters, devs: Dev[], meId?: string): Row[] {
@@ -161,7 +163,7 @@ export function board(f: Filters, devs: Dev[], meId?: string): Row[] {
       rank: i + 1, name: x.d.name, handle: x.d.handle, isMe: x.d.id === meId, isSample: x.d.id.startsWith('sample:'),
       countryName: COUNTRY[x.d.country] ?? x.d.country, tokens: Math.round(x.t),
       source: PROVIDERS.filter((p) => x.used.has(p)).map((p) => PROVIDER_NAME[p]).join(' + '),
-      sync: x.d.sync, verified: x.d.verified ?? [], livePct: x.d.livePct ?? 0, oe: Math.round(x.oe), model: x.model,
+      sync: x.d.sync, verified: x.d.verified ?? [], livePct: x.d.livePct ?? 0, oe: Math.round(x.oe), model: x.model, profession: x.d.profession ?? '',
     }));
 }
 
@@ -195,7 +197,8 @@ export function sampleDevs(p: Period): Dev[] {
     // Output-equivalent tokens per token, 0.012–0.078: cache-heavy samples rank high on the water board.
     const w = Object.fromEntries(Object.entries(scaled).map(([m, v]) => [m, v * (0.012 + ((i * 7) % 12) * 0.006)]));
     const m = Object.fromEntries(Object.entries(scaled).map(([k, v]) => [`${k}|${SAMPLE_MODEL[k.split('|')[1]] ?? k.split('|')[1]}`, v]));
-    return { id: `sample:${i}`, name, country, sync, u: scaled, w, m, verified, livePct: [100, 92, 40, 100, 100, 75, 0, 60, 100, 15, 88, 50][i] };
+    const profession = ['ml-engineer', 'backend-developer', 'full-stack-developer', 'devops-engineer', 'ui-ux-designer', 'software-developer', 'frontend-developer', 'data-scientist', 'mobile-developer', 'student', 'designer', ''][i];
+    return { id: `sample:${i}`, name, country, profession, sync, u: scaled, w, m, verified, livePct: [100, 92, 40, 100, 100, 75, 0, 60, 100, 15, 88, 50][i] };
   });
 }
 

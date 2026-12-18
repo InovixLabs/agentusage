@@ -7,12 +7,17 @@ import { modelName } from '@/lib/rankings';
 import { fmtCountRange, fmtLitresRange, mlPerMillion, waterRange } from '@/lib/usage-value';
 import { CountryOptions } from './Onboarding';
 import { PKG, useMe } from './Shell';
+import { ProfessionIcon } from './ui';
 
 type Pending = Omit<Row, 'rank'> & { status: 'new' | 'review' };
 type Board = { rows: Row[]; pending: Pending[]; total: number; label: string; sample: boolean; models: string[]; probationDays: number; waterMin: number };
 type Metric = 'tokens' | 'water';
 
 /** The row's most-used model under the current filters, by its display name; the raw id on hover. */
+/** Profession icon before the name; a same-width gap when none, so names line up. */
+const Who = ({ profession }: { profession: string }) => (
+  <span style={{ display: 'inline-flex', width: 16, marginRight: 8, verticalAlign: '-3px', color: 'var(--ink-muted)' }}><ProfessionIcon profession={profession} /></span>
+);
 const ModelCell = ({ model }: { model: string }) => (
   <td style={{ fontSize: 13, whiteSpace: 'nowrap' }} title={model || undefined}>{model ? modelName(model) : <span className="muted">—</span>}</td>
 );
@@ -143,7 +148,7 @@ export function Leaderboard() {
                 <tr key={r.rank + r.name} className={r.isMe ? 'me' : ''}>
                   <td style={{ fontFamily: 'var(--mono)', color: 'var(--ink-muted)' }}>{r.rank}</td>
                   <td style={{ fontWeight: 500 }}>
-                    {r.handle ? <Link className="link-quiet" href={`/u/${r.handle}`}>{r.name}</Link> : r.name}
+                    <Who profession={r.profession} />{r.handle ? <Link className="link-quiet" href={`/u/${r.handle}`}>{r.name}</Link> : r.name}
                     {r.isMe && <span style={{ fontWeight: 400, color: 'var(--accent-hover)' }}> (you)</span>}
                     <VerifiedBadge verified={r.verified} />
                     {r.isSample && <span className="cap"> · sample</span>}
@@ -176,7 +181,7 @@ export function Leaderboard() {
               {data.pending.map((r) => (
                 <tr key={r.name + r.status} className={r.isMe ? 'me' : ''}>
                   <td style={{ width: 56 }}><span className={`badge ${r.status === 'review' ? 'b-partial' : 'b-neutral'}`}>{r.status === 'review' ? 'Review' : 'New'}</span></td>
-                  <td style={{ fontWeight: 500 }}>{r.handle ? <Link className="link-quiet" href={`/u/${r.handle}`}>{r.name}</Link> : r.name}{r.isMe && <span style={{ fontWeight: 400, color: 'var(--accent-hover)' }}> (you)</span>}</td>
+                  <td style={{ fontWeight: 500 }}><Who profession={r.profession} />{r.handle ? <Link className="link-quiet" href={`/u/${r.handle}`}>{r.name}</Link> : r.name}{r.isMe && <span style={{ fontWeight: 400, color: 'var(--accent-hover)' }}> (you)</span>}</td>
                   <td className="muted" style={{ fontSize: 13 }}>{r.countryName}</td>
                   <td className="num" title={`${fmt(r.tokens)} tokens`}>{compact(r.tokens)}</td>
                   <ModelCell model={r.model} />

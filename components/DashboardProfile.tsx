@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { api, type MeResponse } from '@/lib/api';
 import { HANDLE_RULES, handleProblem, normalizeHandle } from '@/lib/community';
+import { ProfessionPicker } from './ProfessionPicker';
 import { useMe } from './Shell';
 
 type Check = { handle: string; available: boolean; problem: string | null; suggestions: string[] };
@@ -100,7 +101,7 @@ function HandleCard() {
 function DetailsForm() {
   const { me, setMe } = useMe();
   const u = me!.user;
-  const [f, setF] = useState(() => ({ displayName: u.displayName, headline: u.headline, about: u.about, location: u.location, links: four(u.links) }));
+  const [f, setF] = useState(() => ({ displayName: u.displayName, profession: u.profession, headline: u.headline, about: u.about, location: u.location, links: four(u.links) }));
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState('');
   const [error, setError] = useState('');
@@ -124,6 +125,11 @@ function DetailsForm() {
       <div className="field">
         <label htmlFor="pf-name" className="field-label">Display name</label>
         <input id="pf-name" className="input full" value={f.displayName} onChange={set('displayName')} maxLength={40} required autoComplete="name" />
+      </div>
+      <div className="field">
+        <label htmlFor="pf-profession" className="field-label">Profession <span style={{ fontWeight: 400 }}>· optional</span></label>
+        <ProfessionPicker id="pf-profession" value={f.profession} onChange={(k) => { setMsg(''); setF({ ...f, profession: k }); }} describedBy="pf-profession-hint" />
+        <span id="pf-profession-hint" className="cap">Shown as an icon next to your name on the leaderboard.</span>
       </div>
       <div className="field">
         <div className="row" style={{ justifyContent: 'space-between', gap: 8 }}>

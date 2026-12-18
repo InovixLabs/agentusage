@@ -24,6 +24,10 @@ Follow **Run it locally** in the [README](README.md) (Node.js 22.13+, Docker for
    ```
 5. Open a pull request against `main` and fill in the template. `main` is protected: every change is reviewed by a maintainer before it merges, and merging deploys the live site.
 
+## Add a profession
+
+Professions (the icon next to each name on the leaderboard) live in one file, [`lib/professions.ts`](lib/professions.ts). Add one line with a key, a label, search words and a 16×16 icon path; the comment at the top explains each part and `npm test` checks the format. Keys are stored in profiles, so don't rename existing ones.
+
 ## Security issues
 
 Please don't open public issues for vulnerabilities. See [SECURITY.md](SECURITY.md).

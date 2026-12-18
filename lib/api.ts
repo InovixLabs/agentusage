@@ -6,7 +6,7 @@ export type Flag = { rule: string; date: string; detail: string; at: string };
 export type User = {
   id: string; email: string; displayName: string; country: string | null; isPublic: boolean; deletedUsageAt?: string;
   verified: Partial<Record<'claude' | 'codex' | 'cursor', Verification>>; flags?: Flag[];
-  handle: string | null; goal: string | null; headline: string; about: string; location: string; links: string[]; communityBanned: boolean;
+  handle: string | null; profession: string; goal: string | null; headline: string; about: string; location: string; links: string[]; communityBanned: boolean;
 };
 export type Device = { id: string; name: string; version: string; pairedAt: string; lastSync: string | null; revoked: boolean };
 export type MeResponse = { user: User; unread: number; devices: Device[]; hasUsage: boolean; needsOnboarding: boolean; status: 'ranked' | 'new' | 'review'; rankableFrom: string | null };

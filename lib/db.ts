@@ -17,6 +17,8 @@ export type Profile = {
   flags?: Flag[];
   /** Public name, unique: agentusage.app/u/{handle}. Unset until claimed in onboarding. */
   handle?: string;
+  /** Key from lib/professions.ts, '' or unset when not chosen. Shown as an icon on the leaderboard. */
+  profession?: string;
   goal?: Goal; headline?: string; about?: string; location?: string; links?: string[];
   /** Suspended from Community writes by a moderator. Doesn't touch usage ranking. */
   communityBanned?: boolean;
