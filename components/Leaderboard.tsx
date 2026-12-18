@@ -8,6 +8,7 @@ import { fmtCountRange, fmtLitresRange, mlPerMillion, waterRange } from '@/lib/u
 import { CountryOptions } from './Onboarding';
 import { PKG, useMe } from './Shell';
 import { ProfessionIcon } from './ui';
+import { ShareButton } from './PublicProfileShare';
 
 type Pending = Omit<Row, 'rank'> & { status: 'new' | 'review' };
 type Board = { rows: Row[]; pending: Pending[]; total: number; label: string; sample: boolean; models: string[]; probationDays: number; waterMin: number };
@@ -70,30 +71,38 @@ export function Leaderboard() {
   }, [f, trust, metric]);
 
   const rows = data?.rows ?? [];
+  // Share your own public usage when there is some; otherwise this board.
+  const mine = me?.hasUsage && me.user.isPublic && me.user.handle;
+  const sorted = { color: 'var(--ink)', whiteSpace: 'nowrap' } as const;
   return (
     <div className="page">
       <div className="row wrap-sm" style={{ alignItems: 'flex-end', justifyContent: 'space-between', gap: 24 }}>
         <div className="col" style={{ gap: 6 }}>
           <h1 className="title">{water ? 'Water leaderboard' : 'Leaderboard'}</h1>
           <p className="muted" style={{ fontSize: 15 }}>{!data ? ' ' : water
-            ? `${rows.length} developers · ranked by estimated water per million tokens, lowest first · ${data.label}`
+            ? `${rows.length} developers · ranked by water per million tokens, lowest first · ${data.label}`
             : `${rows.length} developers · ${compact(data.total)} reported tokens · ${data.label}`}</p>
         </div>
         <div className="col" style={{ gap: 8, alignItems: 'flex-end' }}>
-          <div className="seg" role="group" aria-label="Rank by" style={{ minWidth: 220 }}>
-            {([['tokens', 'Tokens'], ['water', 'Water']] as const).map(([m, l]) => (
-              <button key={m} type="button" aria-pressed={metric === m} onClick={() => setMetric(m)}>{l}</button>
-            ))}
+          <div className="row" style={{ gap: 8 }}>
+            <div className="seg" role="group" aria-label="Rank by" style={{ minWidth: 220 }}>
+              {([['tokens', 'Tokens'], ['water', 'Water']] as const).map(([m, l]) => (
+                <button key={m} type="button" aria-pressed={metric === m} onClick={() => setMetric(m)}>{l}</button>
+              ))}
+            </div>
+            <ShareButton small path={mine ? `/u/${mine}?tab=usage` : `/leaderboard${water ? '?board=water' : ''}`}
+              text={mine ? 'My AI coding agent usage on Agent Usage' : water ? 'Who uses AI coding agents most leanly: the Agent Usage water leaderboard' : 'Who uses AI coding agents the most: the Agent Usage leaderboard'} />
           </div>
           <span className="badge b-neutral">Locally reported · UTC</span>
         </div>
       </div>
 
       {water && (
-        <p className="muted" style={{ margin: 0, fontSize: 14, lineHeight: '22px', maxWidth: 760 }}>
-          Lean usage ranks higher: reusing context from the prompt cache takes far less compute than fresh input or output, so the same work needs less water.
-          Water figures are ranges across three published methods, which disagree by about 170×, not measurements. The order doesn&apos;t depend on which method is right. <Link href="/water">How we estimate</Link>
-        </p>
+        <div className="card" style={{ padding: '14px 18px', fontSize: 14, lineHeight: '22px', maxWidth: 860, background: 'var(--bg-subtle)', boxShadow: 'none' }}>
+          <strong>This board ranks efficiency, not volume.</strong> The less water each million tokens takes, the higher you rank, so a heavy user can rank below a light one.
+          Most of it comes down to the prompt cache: reused context needs far less compute than fresh input or output.{' '}
+          <span className="muted">Water figures are estimated ranges (published methods disagree by about 170×); the order is the same whichever is right. <Link href="/water">How we estimate</Link> · <button type="button" className="link-quiet" onClick={() => setMetric('tokens')} style={{ background: 'none', border: 0, padding: 0, font: 'inherit', color: 'var(--accent)', cursor: 'pointer' }}>Most tokens is on the Tokens board</button></span>
+        </div>
       )}
 
       {showConnect && (
@@ -141,13 +150,14 @@ export function Leaderboard() {
         <div className="scroll-x">
           <table className="tbl">
             <thead><tr><th scope="col" style={{ width: 56 }}>Rank</th><th scope="col">Developer</th><th scope="col">Country</th>
-              {water && <><th scope="col" className="num">mL per 1M tokens, est.</th><th scope="col" className="num">Water, est.</th></>}
-              <th scope="col" className="num">Tokens</th><th scope="col">Top model</th><th scope="col">Trust</th><th scope="col">Source</th><th scope="col">Last sync</th></tr></thead>
+              {water && <><th scope="col" className="num" aria-sort="ascending" style={sorted}>Water per 1M tokens ↑</th><th scope="col" className="num">Total water</th></>}
+              <th scope="col" className="num" aria-sort={water ? undefined : 'descending'} style={water ? undefined : sorted}>Tokens{water ? '' : ' ↓'}</th><th scope="col">Top model</th><th scope="col">Trust</th>
+              {!water && <><th scope="col">Source</th><th scope="col">Last sync</th></>}</tr></thead>
             <tbody>
               {rows.map((r) => (
                 <tr key={r.rank + r.name} className={r.isMe ? 'me' : ''}>
                   <td style={{ fontFamily: 'var(--mono)', color: 'var(--ink-muted)' }}>{r.rank}</td>
-                  <td style={{ fontWeight: 500 }}>
+                  <td style={{ fontWeight: 500, whiteSpace: 'nowrap' }}>
                     <Who profession={r.profession} />{r.handle ? <Link className="link-quiet" href={`/u/${r.handle}`}>{r.name}</Link> : r.name}
                     {r.isMe && <span style={{ fontWeight: 400, color: 'var(--accent-hover)' }}> (you)</span>}
                     <VerifiedBadge verified={r.verified} />
@@ -155,14 +165,16 @@ export function Leaderboard() {
                   </td>
                   <td className="muted" style={{ fontSize: 13 }}>{r.countryName}</td>
                   {water && <>
-                    <td className="num">{fmtCountRange(...(['cooling', 'lifecycle'] as const).map((s) => mlPerMillion(r.oe, r.tokens, s)) as [number, number])}</td>
+                    <td className="num" style={sorted}>{fmtCountRange(...(['cooling', 'lifecycle'] as const).map((s) => mlPerMillion(r.oe, r.tokens, s)) as [number, number])} mL</td>
                     <td className="num">{fmtLitresRange(waterRange(r.oe))}</td>
                   </>}
                   <td className="num" title={`${fmt(r.tokens)} tokens`}>{compact(r.tokens)}</td>
                   <ModelCell model={r.model} />
                   <td><LiveBadge pct={r.livePct} /></td>
-                  <td><span className="badge b-neutral">{r.source}</span></td>
-                  <td className="muted" style={{ fontSize: 13 }}>{r.sync}</td>
+                  {!water && <>
+                    <td><span className="badge b-neutral">{r.source}</span></td>
+                    <td className="muted" style={{ fontSize: 13, whiteSpace: 'nowrap' }}>{r.sync}</td>
+                  </>}
                 </tr>
               ))}
             </tbody>

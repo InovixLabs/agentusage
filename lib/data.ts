@@ -202,6 +202,9 @@ export function sampleDevs(p: Period): Dev[] {
   });
 }
 
+/** Where a share link points: someone's Usage tab when their usage is public, otherwise the leaderboard. */
+export const sharePath = (handle: string | null | undefined, isPublic: boolean) => (handle && isPublic ? `/u/${handle}?tab=usage` : '/leaderboard');
+
 // ---- share snapshot ----
 export type SnapOpts = {
   style: 'terminal' | 'json'; theme: 'dark' | 'light'; frame: 'indigo' | 'teal' | 'plain';

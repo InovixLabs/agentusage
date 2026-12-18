@@ -347,7 +347,7 @@ const routes: Route[] = [
       const dayEnd = Date.parse(r.date + 'T00:00:00Z') + 864e5;
       const live = !!e && now.getTime() <= dayEnd + LIMITS.liveWindowHours * 3600e3;
       // Days first uploaded by a pre-evidence client get their live status from the first upload with evidence.
-      const update = liveKnown.has(incoming[i].key) ? { $set: fields } : { $set: { ...fields, live }, $setOnInsert: { firstSeenAt: now } };
+      const update = liveKnown.has(incoming[i].key) || !e ? { $set: fields, $setOnInsert: { firstSeenAt: now } } : { $set: { ...fields, live }, $setOnInsert: { firstSeenAt: now } };
       ops.push({ updateOne: { filter: { _id: incoming[i].key }, update, upsert: true } });
     });
     if (ops.length) await records.bulkWrite(ops, { ordered: false });

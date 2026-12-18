@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { FRAMES, PALETTE, handleOf, snapshot, type SnapOpts, type SnapStats, type Seg } from '@/lib/data';
+import { FRAMES, PALETTE, handleOf, sharePath, snapshot, type SnapOpts, type SnapStats, type Seg } from '@/lib/data';
 import type { Stats, User } from '@/lib/api';
 import { fmtLitresRange, outputEquivalent, summarize, usd, waterRange } from '@/lib/usage-value';
 import { Logo } from './Shell';
@@ -76,9 +76,9 @@ export function ShareDialog({ user, stats, preset, onClose }: { user: User; stat
 
   const name = user.displayName || 'You';
   const handle = handleOf(name);
-  // Links open the person's own Usage tab; without a handle there's no profile page, so fall back to the leaderboard.
-  const path = user.handle ? `/u/${user.handle}?tab=usage` : '/leaderboard';
-  const shareUrl = location.host + (user.handle ? `/u/${user.handle}` : '');
+  // Links open the person's Usage tab when it's public; otherwise the leaderboard, so the link never dead-ends.
+  const path = sharePath(user.handle, user.isPublic);
+  const shareUrl = location.host + (user.handle && user.isPublic ? `/u/${user.handle}` : '/leaderboard');
   const fullUrl = location.origin + path;
   const { lines, postText, title } = snapshot(o, name, user.country ?? '', snapStats(stats, o.period));
   const g = geom(o.size === 'landscape');
@@ -166,7 +166,7 @@ export function ShareDialog({ user, stats, preset, onClose }: { user: User; stat
         <a className="btn btn-secondary btn-sm" target="_blank" rel="noopener" href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(fullUrl)}`}>Share on LinkedIn</a>
         <div className="grow" />
         {toast && <span role="status" style={{ fontSize: 13, fontWeight: 500, color: 'var(--connected)' }}>{toast}</span>}
-        {!user.isPublic && <span style={{ fontSize: 13, color: 'var(--partial)' }}>Your profile is private — the image works, but the link won't open for others.</span>}
+        {!user.isPublic && <span style={{ fontSize: 13, color: 'var(--partial)' }}>Your usage is private, so the link opens the leaderboard instead of your profile.</span>}
       </div>
     </dialog>
   );
