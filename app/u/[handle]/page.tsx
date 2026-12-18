@@ -9,7 +9,7 @@ import { monthYear, normalizeHandle, shortDate } from '@/lib/community';
 import { postsBy, projectsOf, publicUser, type PostCard, type ProjectView } from '@/lib/community-api';
 import { sessionProfile } from '@/lib/http';
 import { stats } from '@/lib/server';
-import { ago, compact, fmt, isoDay, PROVIDER_NAME, VERIFIERS, type Provider, type Verifier } from '@/lib/data';
+import { ago, compact, fmt, isoDay, PROVIDER_NAME, sharePath, VERIFIERS, type Provider, type Verifier } from '@/lib/data';
 import { fmtLitresRange, outputEquivalent, summarize, usd, waterRange } from '@/lib/usage-value';
 import { Avatar, Icon } from '@/components/ui';
 import { ShareButton } from '@/components/PublicProfileShare';
@@ -114,7 +114,7 @@ export default async function Page({ params, searchParams }: {
         </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
           {own && <Link className="btn btn-secondary" href="/dashboard/profile">Edit profile</Link>}
-          <ShareButton title={`${user.displayName} on Agent Usage`} />
+          <ShareButton path={sharePath(p.handle, p.isPublic)} text={p.isPublic ? `${user.displayName}'s AI coding agent usage on Agent Usage` : 'The AI coding agent usage leaderboard on Agent Usage'} />
         </div>
       </section>
 
