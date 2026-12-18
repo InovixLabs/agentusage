@@ -13,6 +13,7 @@ import { communityRoutes } from './community-api.ts';
 import { rankingRoutes } from './rankings-api.ts';
 import { toolkitRoutes } from './toolkit-api.ts';
 import { GOALS } from './community.ts';
+import { isProfession } from './professions.ts';
 import { safeUrl } from './richtext.ts';
 import { usageOf, WATER_WEIGHTS as WW } from './usage-value.ts';
 
@@ -33,6 +34,7 @@ function profileFields(b: any) {
   }
   if (b.country !== undefined) { if (!COUNTRY[b.country]) fail(400, 'Unknown country'); out.country = b.country; }
   if (b.isPublic !== undefined) out.isPublic = !!b.isPublic;
+  if (b.profession !== undefined) { if (b.profession !== '' && !isProfession(b.profession)) fail(400, 'Unknown profession'); out.profession = b.profession; }
   const text = (k: 'headline' | 'about' | 'location', max: number) => {
     if (b[k] === undefined) return;
     const v = String(b[k]).trim();
@@ -112,7 +114,7 @@ async function devsFor(p: Period, status: 'ranked' | 'new' | 'review' = 'ranked'
   const real = people
     .filter((u) => u._id === includeId || (u.isPublic && u.country && standing(u, devs.get(u._id)?.firstPair ?? null).status === status))
     .map((u) => ({
-      id: u._id, name: u.displayName, handle: u.handle, country: u.country ?? '', sync: ago(devs.get(u._id)?.lastSync?.toISOString()),
+      id: u._id, name: u.displayName, handle: u.handle, country: u.country ?? '', profession: u.profession, sync: ago(devs.get(u._id)?.lastSync?.toISOString()),
       u: usage.get(u._id) ?? {}, w: water.get(u._id) ?? {}, m: models.get(u._id) ?? {}, verified: verifiedOf(u),
       livePct: live.get(u._id)?.t ? Math.round((live.get(u._id)!.l / live.get(u._id)!.t) * 100) : 0,
     }));
@@ -160,7 +162,7 @@ async function me(u: Profile) {
   return {
     user: {
       id: u._id, email: u.email, displayName: u.displayName, country: u.country, isPublic: u.isPublic, deletedUsageAt: u.deletedUsageAt, verified, flags: u.flags,
-      handle: u.handle ?? null, goal: u.goal ?? null, headline: u.headline ?? '', about: u.about ?? '', location: u.location ?? '', links: u.links ?? [],
+      handle: u.handle ?? null, profession: u.profession ?? '', goal: u.goal ?? null, headline: u.headline ?? '', about: u.about ?? '', location: u.location ?? '', links: u.links ?? [],
       communityBanned: !!u.communityBanned,
     },
     unread: await notifications.countDocuments({ recipientId: u._id, readAt: { $exists: false } }),
